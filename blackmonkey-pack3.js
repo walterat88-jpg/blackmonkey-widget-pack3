@@ -5,8 +5,9 @@
  *     <div id="bm-pack3"></div>
  * En el resto de la tienda (fichas, inicio, carrito) no hace nada.
  *
- * IMPORTANTE: el descuento lo aplica la promoción de Tienda Nube ("pack x3 basicas").
- * Si cambiás el % de la promo, cambialo también acá en descuentoPct.
+ * IMPORTANTE: el descuento lo aplica la promoción de Tienda Nube ("pack x3 basicas"),
+ * escalonada: 1 remera 5%, 2 remeras 10%, 3 o más 15%.
+ * Si cambiás algún % en la promo, cambialo también acá en "packs".
  *
  * Configuración: tocar solo el bloque CONFIG.
  */
@@ -14,9 +15,14 @@
   "use strict";
 
   var CONFIG = {
-    cantidad: 3,
+    // Combos: deben coincidir con los escalones de la promoción de Tienda Nube
+    packs: [
+      { cantidad: 1, pct: 5 },
+      { cantidad: 2, pct: 10 },
+      { cantidad: 3, pct: 15, destacado: "Más elegido" }
+    ],
+    packInicial: 3,
     precioUnitario: 38990,
-    descuentoPct: 15,           // debe coincidir con la promoción de Tienda Nube
     talles: ["S", "M", "L", "XL", "XXL", "XXXL"],
     // id de producto en Tienda Nube + valor exacto de la propiedad "Color"
     colores: [
@@ -79,7 +85,19 @@
       /* armador */
       P + " .bmp-arma{padding:34px 16px 10px;}",
       P + " .bmp-h2{font-size:clamp(22px,4vw,30px);font-weight:800;color:#fff;margin:6px 0 18px;}",
+      P + " .bmp-packs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 18px;}",
+      P + " .bmp-pack{position:relative;background:var(--card);border:1px solid #3a3a3a;border-radius:14px;padding:16px 10px 12px;" +
+        "color:var(--crema);font-family:inherit;cursor:pointer;text-align:center;transition:border-color .15s;}",
+      P + " .bmp-pack[aria-pressed=true]{border:2px solid var(--oro);padding:15px 9px 11px;background:#17140a;}",
+      P + " .bmp-pack b{display:block;font-size:17px;color:#fff;}",
+      P + " .bmp-pack .bmp-pct{display:inline-block;margin-top:5px;font-size:13px;font-weight:800;color:var(--oro);}",
+      P + " .bmp-pack .bmp-pp{display:block;margin-top:4px;font-size:12px;color:var(--gris);}",
+      P + " .bmp-pack .bmp-badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--oro);color:#000;" +
+        "font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:50px;white-space:nowrap;}",
       P + " .bmp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}",
+      P + " .bmp-grid[data-n='1']{grid-template-columns:minmax(0,420px);}",
+      P + " .bmp-grid[data-n='2']{grid-template-columns:repeat(2,minmax(0,1fr));}",
+      P + " .bmp-card[hidden]{display:none;}",
       P + " .bmp-card{background:var(--card);border:1px solid var(--linea);border-radius:16px;padding:16px;transition:border-color .15s;}",
       P + " .bmp-card.ok{border-color:rgba(240,198,58,.55);}",
       P + " .bmp-card-top{display:flex;align-items:center;gap:12px;margin-bottom:14px;}",
@@ -139,11 +157,12 @@
       P + " .bmp-cierre{text-align:center;font-size:20px;font-weight:800;color:#fff;padding-top:26px;}",
 
       P + ".bmp-angosto .bmp-cal{grid-template-columns:1fr;}" + P + ".bmp-angosto .bmp-cal-foto{width:auto!important;}",
-      "@media (max-width:860px){" + P + " .bmp-grid{grid-template-columns:1fr;}" + P + " .bmp-cal{grid-template-columns:1fr;}" +
+      "@media (max-width:860px){" + P + " .bmp-grid,#" + ID + " .bmp-grid[data-n]{grid-template-columns:1fr;}" + P + " .bmp-cal{grid-template-columns:1fr;}" +
         P + " .bmp-cal-foto{width:auto!important;}" +
         P + " .bmp-tabs{position:static;background:none;backdrop-filter:none;padding:0;margin-top:10px;justify-content:flex-start;}" +
         P + " .bmp-tab{padding:0 8px;font-size:11px;gap:4px;}}",
-      "@media (max-width:420px){" + P + " .bmp-res{padding:14px;}" + P + " .bmp-new{font-size:26px;}}"
+      "@media (max-width:420px){" + P + " .bmp-packs{gap:7px;}" + P + " .bmp-pack{padding:16px 4px 10px;}" +
+        P + " .bmp-pack[aria-pressed=true]{padding:15px 3px 9px;}" + P + " .bmp-pack b{font-size:15px;}" + P + " .bmp-res{padding:14px;}" + P + " .bmp-new{font-size:26px;}}"
     ];
     var s = document.createElement("style");
     s.id = ID + "-styles";
@@ -153,26 +172,41 @@
 
   function render(root) {
     var C = CONFIG;
-    var total = C.precioUnitario * C.cantidad;
-    var conDesc = total * (1 - C.descuentoPct / 100);
+    var maxCant = 0, maxPct = 0, packActual = null;
+    for (var q = 0; q < C.packs.length; q++) {
+      if (C.packs[q].cantidad > maxCant) maxCant = C.packs[q].cantidad;
+      if (C.packs[q].pct > maxPct) maxPct = C.packs[q].pct;
+      if (C.packs[q].cantidad === C.packInicial) packActual = C.packs[q];
+    }
+    packActual = packActual || C.packs[C.packs.length - 1];
+    function precioPack(pk) { var t = C.precioUnitario * pk.cantidad; return { total: t, final: t * (1 - pk.pct / 100) }; }
     var sel = [];
-    for (var i = 0; i < C.cantidad; i++) sel.push({ color: null, talle: null });
+    for (var i = 0; i < maxCant; i++) sel.push({ color: null, talle: null });
 
     var html = "";
 
     // HERO
     html += '<section class="bmp-hero"><span class="bmp-k">Línea Premium · Remeras básicas</span>' +
-      '<h2 class="bmp-h1">Armá tu pack <span>x' + C.cantidad + '</span></h2>' +
-      '<p class="bmp-lead">Tres remeras lisas, los colores y talles que quieras. ' +
+      '<h2 class="bmp-h1">Armá tu <span>combo</span></h2>' +
+      '<p class="bmp-lead">Una, dos o tres remeras lisas, en los colores y talles que quieras. ' +
       'Jersey 100% algodón 24/1, costuras reforzadas y calce regular. Lo básico, bien hecho.</p><div class="bmp-fila">';
     for (var h = 0; h < C.colores.length; h++) {
       html += '<img src="' + foto(C.colores[h]) + '" alt="Remera básica ' + C.colores[h].nombre.toLowerCase() + '" loading="eager">';
     }
-    html += '</div><span class="bmp-tag">' + C.descuentoPct + '% OFF · Ahorrás ' + pesos(total - conDesc) + '</span></section>';
+    html += '</div><span class="bmp-tag">Hasta ' + maxPct + '% OFF · Cuantas más, más ahorrás</span></section>';
 
     // ARMADOR
-    html += '<section class="bmp-arma"><span class="bmp-k">Paso a paso</span><h3 class="bmp-h2">Elegí tus 3 remeras</h3><div class="bmp-grid">';
-    for (var r = 0; r < C.cantidad; r++) {
+    html += '<section class="bmp-arma"><span class="bmp-k">Paso 1</span><h3 class="bmp-h2">¿Cuántas querés?</h3><div class="bmp-packs">';
+    for (var k = 0; k < C.packs.length; k++) {
+      var pk = C.packs[k], pr = precioPack(pk);
+      html += '<button type="button" class="bmp-pack" data-pack="' + k + '" aria-pressed="false">' +
+        (pk.destacado ? '<span class="bmp-badge">' + pk.destacado + '</span>' : '') +
+        '<b>' + pk.cantidad + (pk.cantidad === 1 ? ' remera' : ' remeras') + '</b>' +
+        '<span class="bmp-pct">' + pk.pct + '% OFF</span>' +
+        '<span class="bmp-pp">' + pesos(pr.final / pk.cantidad) + ' c/u</span></button>';
+    }
+    html += '</div><span class="bmp-k">Paso 2</span><h3 class="bmp-h2 bmp-titulo-armado"></h3><div class="bmp-grid">';
+    for (var r = 0; r < maxCant; r++) {
       html += '<div class="bmp-card" data-row="' + r + '"><div class="bmp-card-top"><div class="bmp-prev">' + remera("#2a2a2a") + '</div>' +
         '<div><p class="bmp-num">Remera ' + (r + 1) + '</p><p class="bmp-sel falta">Elegí color y talle</p></div></div>' +
         '<p class="bmp-lbl">Color</p><div class="bmp-colors">';
@@ -187,9 +221,8 @@
       }
       html += '</div></div>';
     }
-    html += '</div><div class="bmp-res"><div class="bmp-precios"><span class="bmp-old">' + pesos(total) + '</span>' +
-      '<span class="bmp-new">' + pesos(conDesc) + '</span><span class="bmp-save">Ahorrás ' + pesos(total - conDesc) +
-      ' · el descuento se aplica solo en el carrito</span></div>' +
+    html += '</div><div class="bmp-res"><div class="bmp-precios"><span class="bmp-old"></span>' +
+      '<span class="bmp-new"></span><span class="bmp-save"></span></div>' +
       '<button type="button" class="bmp-btn"></button><p class="bmp-msg"></p></div></section>';
 
     // POR QUÉ
@@ -224,7 +257,7 @@
 
     // CONFIANZA
     html += '<div class="bmp-trust"><span>🚚 Envíos a todo el país</span><span>⚡ Fabricada para vos</span>' +
-      '<span>🏷️ ' + C.descuentoPct + '% OFF automático</span><span>⭐ Miles de clientes confían en BlackMonkey</span></div>' +
+      '<span>🏷️ Descuento automático en el carrito</span><span>⭐ Miles de clientes confían en BlackMonkey</span></div>' +
       '<p class="bmp-cierre">Lo básico, bien hecho.</p>';
 
     root.innerHTML = html;
@@ -235,7 +268,21 @@
 
     function pintar() {
       var faltante = null;
-      for (var i = 0; i < sel.length; i++) {
+      var n = packActual.cantidad, pr = precioPack(packActual);
+      var packsBtn = root.querySelectorAll(".bmp-pack");
+      for (var q = 0; q < packsBtn.length; q++) {
+        packsBtn[q].setAttribute("aria-pressed", C.packs[q] === packActual ? "true" : "false");
+      }
+      root.querySelector(".bmp-titulo-armado").textContent = n === 1 ? "Elegí tu remera" : "Elegí tus " + n + " remeras";
+      root.querySelector(".bmp-grid").setAttribute("data-n", n);
+      root.querySelector(".bmp-old").textContent = pesos(pr.total);
+      root.querySelector(".bmp-new").textContent = pesos(pr.final);
+      root.querySelector(".bmp-save").textContent = packActual.pct + "% OFF · Ahorrás " + pesos(pr.total - pr.final) +
+        " · el descuento se aplica solo en el carrito";
+      for (var h = 0; h < sel.length; h++) {
+        root.querySelector('.bmp-card[data-row="' + h + '"]').hidden = h >= n;
+      }
+      for (var i = 0; i < n; i++) {
         var card = root.querySelector('.bmp-card[data-row="' + i + '"]');
         var s = sel[i];
         var b = card.querySelectorAll(".bmp-color");
@@ -257,11 +304,13 @@
           : s.talle ? "Talle " + s.talle + " · elegí color" : "Elegí color y talle";
         etiqueta.className = "bmp-sel" + (completo ? "" : " falta");
         card.className = "bmp-card" + (completo ? " ok" : "");
-        if (faltante === null && !completo) faltante = "Elegí " + (s.color === null ? "color" : "talle") + " de la remera " + (i + 1);
+        if (faltante === null && !completo) {
+          faltante = "Elegí " + (s.color === null ? "color" : "talle") + (n === 1 ? " de tu remera" : " de la remera " + (i + 1));
+        }
       }
       if (ocupado) return;
       btn.disabled = faltante !== null;
-      btn.textContent = faltante || "Agregar pack al carrito";
+      btn.textContent = faltante || (n === 1 ? "Agregar al carrito" : "Agregar " + n + " remeras al carrito");
     }
 
     root.addEventListener("click", function (e) {
@@ -272,6 +321,13 @@
         root.querySelector(".bmp-det").src = detalle(C.colores[d]);
         var tabs = root.querySelectorAll(".bmp-tab");
         for (var x = 0; x < tabs.length; x++) tabs[x].setAttribute("aria-pressed", x === d ? "true" : "false");
+        return;
+      }
+      if (b.classList.contains("bmp-pack")) {
+        packActual = C.packs[parseInt(b.getAttribute("data-pack"), 10)];
+        msg.textContent = "";
+        msg.className = "bmp-msg";
+        pintar();
         return;
       }
       var card = b.closest(".bmp-card");
@@ -290,7 +346,7 @@
     function agregar() {
       // Agrupar remeras iguales (mismo color y talle) en una sola línea con cantidad
       var grupos = {}, orden = [];
-      for (var i = 0; i < sel.length; i++) {
+      for (var i = 0; i < packActual.cantidad; i++) {
         var k = sel[i].color + "|" + sel[i].talle;
         if (!grupos[k]) { grupos[k] = { color: C.colores[sel[i].color], talle: sel[i].talle, qty: 0 }; orden.push(k); }
         grupos[k].qty++;
