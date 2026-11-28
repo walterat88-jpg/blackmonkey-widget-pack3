@@ -35,6 +35,7 @@
     medidas: [ // ancho × largo en cm (de la guía de talles de las básicas)
       ["S", 47, 68], ["M", 50, 71], ["L", 54, 73], ["XL", 57, 77], ["XXL", 60, 81], ["XXXL", 62, 83]
     ],
+    video: "https://youtube.com/shorts/7hNknrmboCM", // cómo tomar las medidas
     irAlCarrito: "/comprar/"
   };
 
@@ -150,6 +151,23 @@
       P + " .bmp-tabla th,#" + ID + " .bmp-tabla td{padding:10px 8px;border-bottom:1px solid var(--linea);text-align:center;}",
       P + " .bmp-tabla th{color:var(--oro);font-size:12px;letter-spacing:1px;text-transform:uppercase;}",
       P + " .bmp-tabla td:first-child{font-weight:700;color:#fff;}",
+      P + " .bmp-lbl-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 7px;}",
+      P + " .bmp-lbl-row .bmp-lbl{margin:0;}",
+      P + " .bmp-vid-mini{font-size:12px;font-weight:700;color:var(--oro);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;}",
+      P + " .bmp-talles-box{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:22px;align-items:start;}",
+      P + " .bmp-vid{display:block;text-decoration:none;color:#000;background:var(--oro);border-radius:16px;padding:22px 20px;text-align:center;" +
+        "box-shadow:0 0 0 0 rgba(240,198,58,.55);animation:bmpPulse 2.2s infinite;}",
+      P + " .bmp-vid:hover{filter:brightness(1.06);}",
+      P + " .bmp-play{display:inline-flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;background:#000;" +
+        "margin:0 auto 10px;}",
+      P + " .bmp-play svg{width:24px;height:24px;margin-left:4px;}",
+      P + " .bmp-vid b{display:block;font-size:19px;font-weight:800;line-height:1.2;}",
+      P + " .bmp-vid .bmp-vtxt{display:block;font-size:13px;margin-top:6px;opacity:.8;}",
+      P + " .bmp-vid em{display:inline-block;margin-top:12px;font-style:normal;font-weight:800;font-size:14px;background:#000;color:var(--oro);" +
+        "padding:9px 18px;border-radius:50px;}",
+      "@keyframes bmpPulse{0%{box-shadow:0 0 0 0 rgba(240,198,58,.5);}70%{box-shadow:0 0 0 14px rgba(240,198,58,0);}100%{box-shadow:0 0 0 0 rgba(240,198,58,0);}}",
+      "@media (prefers-reduced-motion:reduce){" + P + " .bmp-vid{animation:none;}}",
+      "@media (max-width:860px){" + P + " .bmp-talles-box{grid-template-columns:1fr;}" + P + " .bmp-vid{order:-1;}}",
       P + " .bmp-nota{font-size:13px;color:var(--gris);margin-top:10px;}",
       P + " .bmp-trust{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;padding:30px 16px 0;margin-top:38px;" +
         "border-top:1px solid var(--linea);font-size:14px;}",
@@ -215,7 +233,9 @@
         html += '<button type="button" class="bmp-color" data-color="' + c + '" aria-pressed="false" aria-label="' +
           col.nombre + '" title="' + col.nombre + '" style="background:' + col.hex + '"></button>';
       }
-      html += '</div><p class="bmp-lbl">Talle</p><div class="bmp-sizes">';
+      html += '</div><div class="bmp-lbl-row"><p class="bmp-lbl">Talle</p>' +
+        '<a class="bmp-vid-mini" href="' + C.video + '" target="_blank" rel="noopener">▶ ¿No sabés tu talle? Mirá el video</a></div>' +
+        '<div class="bmp-sizes">';
       for (var t = 0; t < C.talles.length; t++) {
         html += '<button type="button" class="bmp-size" data-talle="' + C.talles[t] + '" aria-pressed="false">' + C.talles[t] + '</button>';
       }
@@ -248,12 +268,17 @@
 
     // TALLES
     html += '<section class="bmp-sec"><span class="bmp-k">Guía de talles</span><h3 class="bmp-h2">Encontrá tu talle</h3>' +
-      '<table class="bmp-tabla"><thead><tr><th>Talle</th><th>Ancho</th><th>Largo</th></tr></thead><tbody>';
+      '<div class="bmp-talles-box"><div><table class="bmp-tabla"><thead><tr><th>Talle</th><th>Ancho</th><th>Largo</th></tr></thead><tbody>';
     for (var m = 0; m < C.medidas.length; m++) {
       html += '<tr><td>' + C.medidas[m][0] + '</td><td>' + C.medidas[m][1] + ' cm</td><td>' + C.medidas[m][2] + ' cm</td></tr>';
     }
     html += '</tbody></table><p class="bmp-nota">Medí una remera que ya tengas sobre una superficie plana: de axila a axila (ancho) ' +
-      'y del hombro hasta abajo (largo). Si dudás entre dos talles, elegí el más grande.</p></section>';
+      'y del hombro hasta abajo (largo). Si dudás entre dos talles, elegí el más grande.</p></div>' +
+      '<a class="bmp-vid" href="' + C.video + '" target="_blank" rel="noopener">' +
+      '<span class="bmp-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z" fill="#f0c63a"/></svg></span>' +
+      '<b>¿No sabés qué talle sos?</b>' +
+      '<span class="bmp-vtxt">En menos de un minuto te mostramos cómo medir tu remera para elegir bien.</span>' +
+      '<em>Mirá el video acá</em></a></div></section>';
 
     // CONFIANZA
     html += '<div class="bmp-trust"><span>🚚 Envíos a todo el país</span><span>⚡ Fabricada para vos</span>' +
